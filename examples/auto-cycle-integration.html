@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hero Shader — auto-cycle integration example</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; font-family: system-ui, sans-serif; color: #e6e9ec; background: #0a0d12; }
+
+        .header {
+            position: relative;
+            overflow: hidden;
+            min-height: 60vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .shader-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .header > *:not(.shader-canvas) {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 { font-size: 3rem; margin: 0 0 0.5rem; }
+        p.subtitle { font-size: 1.1rem; opacity: 0.8; margin: 0; }
+
+        main {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+            line-height: 1.7;
+        }
+        code {
+            font-family: ui-monospace, Menlo, monospace;
+            background: rgba(255,255,255,0.06);
+            padding: 0.1em 0.35em;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+        pre {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 1rem;
+            overflow-x: auto;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <!--
+      Auto-cycle: the shader rotates through a fixed list of seeded presets,
+      holding each for `hold` seconds and morphing for `morph` seconds. No JS
+      required on the page side; everything lives in the data-shader-cycle
+      attribute.
+
+      Each entry can be:
+        - a bare seed string ("H4G7Z2X"), which picks an archetype from the seed
+        - an object: { seed, archetype?, delta? } for finer control
+
+      Below: 4 hand-picked seeds across different archetypes. Save your own
+      from the playground, copy their seed codes here.
+    -->
+    <header class="header" data-shader-cycle='{
+        "presets": [
+            {"seed": "H4G7Z2X", "archetype": "neon"},
+            {"seed": "B3D8E1Y", "archetype": "vapor"},
+            {"seed": "XK7M3FQ", "archetype": "calm"},
+            {"seed": "M2P9R5T", "archetype": "chaotic"}
+        ],
+        "hold": 10,
+        "morph": 3
+    }'>
+        <div>
+            <h1>Auto-cycle hero.</h1>
+            <p class="subtitle">Four seeded looks, cycled every ~13 seconds.</p>
+        </div>
+    </header>
+
+    <main>
+        <h2>How this works</h2>
+        <p>The <code>&lt;header&gt;</code> above has a <code>data-shader-cycle</code> attribute instead of a single <code>data-shader</code>. The shader picks the first preset, holds for <code>hold</code> seconds, then smoothly morphs to the next over <code>morph</code> seconds, then holds, and so on. The cycle loops indefinitely.</p>
+
+        <h2>Minimal example</h2>
+        <pre>&lt;header data-shader-cycle='{
+  "presets": [
+    {"seed": "H4G7Z2X", "archetype": "neon"},
+    {"seed": "B3D8E1Y", "archetype": "vapor"}
+  ],
+  "hold": 12,
+  "morph": 4
+}'&gt;
+  &lt;h1&gt;Your title&lt;/h1&gt;
+&lt;/header&gt;
+
+&lt;script src="js/shader-bg.js"&gt;&lt;/script&gt;</pre>
+
+        <h2>Even simpler — bare seed list</h2>
+        <p>If you don't care about archetypes, pass <code>"seeds"</code> instead of <code>"presets"</code>:</p>
+        <pre>&lt;header data-shader-cycle='{"seeds": ["H4G7Z2X", "B3D8E1Y"], "hold": 10, "morph": 3}'&gt;</pre>
+
+        <h2>Customising</h2>
+        <p>Each preset entry can also include a <code>delta</code> object that overrides specific parameters on top of the rolled preset:</p>
+        <pre>{"seed": "H4G7Z2X", "archetype": "neon", "delta": {"warpAmplitude": 1.5}}</pre>
+
+        <p>Defaults: <code>hold</code> = 12 seconds, <code>morph</code> = 4 seconds. Set <code>"morph": 0</code> for instant jumps instead of smooth transitions.</p>
+
+        <h2>Sourcing seeds</h2>
+        <p>Open <code>../playground.html</code>, hit 🎲 Roll until you find a look you like, copy its seed, paste it into the list above. Repeat for as many entries as you want.</p>
+    </main>
+
+    <script src="../src/shader-bg.js"></script>
+</body>
+</html>

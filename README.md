@@ -13,12 +13,12 @@ Hero-Shader/
 ├── README.md              ← you are here
 ├── playground.html        ← live tuner (open in browser)
 ├── src/
-│   ├── shader-bg.js              ← production version (constants, fastest)
-│   └── shader-bg-playground.js   ← tuner version (uniforms, live-updating)
+│   └── shader-bg.js              ← unified shader (uniform-driven, used everywhere)
 ├── examples/
 │   └── basic-integration.html    ← minimal "drop into a page" example
 └── docs/
-    └── parameters.md             ← every parameter, what it does, sane ranges
+    ├── parameters.md             ← every parameter, what it does, sane ranges
+    └── palette-system.md         ← per-page palette research note
 ```
 
 ---
@@ -68,12 +68,35 @@ See [`docs/parameters.md`](docs/parameters.md) for what each parameter does.
 
 ---
 
-## Production vs Playground build
+## How to roll, save, and share a look (Phase 2)
 
-Two JS files do almost the same thing:
+The shader has a built-in seeded random preset generator. In the playground:
 
-- **`shader-bg.js`** — bakes config values as compile-time GLSL constants. Slightly faster at runtime. Used in production sites.
-- **`shader-bg-playground.js`** — uses GLSL uniforms instead, so values can be updated live from JS. Used by the tuner page only. Not for production.
+1. Click **🎲 Roll** until you see a look you like (or press <kbd>R</kbd>).
+2. Optionally constrain the roll with the **archetype** dropdown (calm / dense / neon / vapor / sketch / glitch / minimal / chaotic).
+3. Tweak any sliders to taste.
+4. Click **💾 Save** to keep it (saved to your browser's localStorage).
+5. Click **Copy** to grab a shareable URL like `playground.html#s=H4G7Z2X&a=neon` — anyone who opens it sees the same look.
+
+For production, drop a seed straight into your hero:
+
+```html
+<header data-shader='{"seed":"H4G7Z2X","archetype":"neon"}'>...</header>
+```
+
+Or rotate through multiple seeds automatically:
+
+```html
+<header data-shader-cycle='{"seeds":["H4G7Z2X","B3D8E1Y"],"hold":12,"morph":4}'>...</header>
+```
+
+See [`examples/auto-cycle-integration.html`](examples/auto-cycle-integration.html) for a full auto-cycle example. Full API and the 8 archetypes documented in [`docs/parameters.md`](docs/parameters.md).
+
+---
+
+## One file, one build
+
+`src/shader-bg.js` powers both production sites and the playground. It's uniform-driven (every parameter is a GLSL uniform), so the shader compiles exactly once per page load — quality-tier downgrades and playground edits update uniforms only. Earlier versions split this into two near-duplicate files; v2 unified them.
 
 If you change parameters in production code, you change them via the `data-shader` JSON attribute — no JS changes needed.
 
@@ -89,13 +112,19 @@ If you change parameters in production code, you change them via the `data-shade
 
 ## Roadmap / future work
 
-This is a v1 extraction. Things that aren't here yet but probably should be:
+The full upgrade plan lives at [`plans/2026-05-08-v2-roadmap.md`](plans/2026-05-08-v2-roadmap.md). Five phases.
 
-- **Performance fallback system** — measure FPS, progressively reduce quality if a device can't keep up. Currently only a binary mobile/desktop split.
-- **Per-page palette system** based on colour psychology — see [`docs/palette-system.md`](docs/palette-system.md) once that research is in.
-- **Click / mouse interaction** — perturb the shader where the user touches.
-- **Logo eye-blink animation** for the ICU logo specifically — tracked separately.
-- **Alternative shader patterns** beyond flowing lines (orbs, Voronoi cells, particle field) selectable per-page.
+**Phase 1 (delivered):** schema-as-data, IQ cosine palette, IQ-style domain warp, in-shader post-FX (vignette, chromatic aberration, film grain, kaleidoscope), per-parameter LFO modulation, unified production+playground build. See [`docs/parameters.md`](docs/parameters.md) for the new parameters.
+
+**Phase 2 (delivered):** seeded random preset generation (mulberry32 + cyrb53), 8 archetypes (calm / dense / minimal / chaotic / neon / vapor / sketch / glitch), 7-char Crockford-base32 seed codes, URL hash sync (`#s=…`), localStorage favourites with seed+delta encoding, smooth parameter morphing (log-correct + shortest-arc HSL hue lerp), auto-cycle mode for production via `data-shader-cycle`, schema versioning + migration scaffold. See the "Seeds & generative system" section in [`docs/parameters.md`](docs/parameters.md).
+
+**Coming up:**
+
+- **Phase 3 — Multi-pass architecture.** FBO pipeline, bloom, feedback (MilkDrop family), and new pattern modes (Truchet, Voronoi, Julia fractal). Will introduce the first schema migration.
+- **Phase 4 — Music reactivity.** File / mic / Chrome-tab audio sources, three reactivity modes (Off / Mood / Direct), six audio uniforms.
+- **Phase 5 — Polish.** Tweakpane editor in the playground, input bus (mouse / scroll / orientation), Evolve UI, reaction-diffusion as a bonus pattern.
+
+Background research is in [`outputs/research/`](outputs/research/).
 
 ---
 
