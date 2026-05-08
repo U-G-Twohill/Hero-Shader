@@ -69,14 +69,14 @@ For each page, three values: a **hue** (degrees), a **saturation** (%), and a **
 
 | Page | Intent | H° | S% | L% | RGB float | Mood |
 |---|---|---|---|---|---|---|
-| **Home** | Orient → brand | 210 | 100 | 50 | `[0.00, 0.48, 1.00]` | Anchor — pure brand identity |
-| **About** | Contemplate | 200 | 60 | 55 | `[0.39, 0.68, 0.84]` | Slightly desaturated, slightly warmer cool — calm trust |
+| **Home** | Orient → brand | 210 | 100 | 50 | `[0.00, 0.48, 1.00]` | Anchor — pure brand identity (matches existing #007AFF) |
+| **About** | Contemplate | 200 | 60 | 55 | `[0.28, 0.64, 0.82]` | Slightly desaturated, slightly warmer cool — calm trust |
 | **Services** | Orient → hub | 210 | 100 | 50 | `[0.00, 0.48, 1.00]` | Same as Home — parent-page identity |
-| **Design** | Showcase creative | 260 | 80 | 60 | `[0.55, 0.39, 0.92]` | Violet-shift — creative/imaginative without leaving the cool half |
+| **Design** | Showcase creative | 260 | 80 | 60 | `[0.49, 0.28, 0.92]` | Violet-shift — creative/imaginative without leaving the cool half |
 | **Solutions** | Show technical | 190 | 100 | 50 | `[0.00, 0.83, 1.00]` | Cyan-electric — tech, automation, energy |
-| **Portfolio** | Showcase work | 40 | 90 | 55 | `[0.95, 0.71, 0.21]` | Warm gold — premium, validating, "look at this" |
-| **FAQ** | Answer / inform | 210 | 30 | 45 | `[0.32, 0.52, 0.69]` | Desaturated brand — quiet, secondary, low-energy |
-| **Contact** | Convert / action | 15 | 90 | 60 | `[0.97, 0.50, 0.36]` | Warm coral — action, warmth, "click here" |
+| **Portfolio** | Showcase work | 40 | 90 | 55 | `[0.96, 0.69, 0.15]` | Warm gold — premium, validating, "look at this" |
+| **FAQ** | Answer / inform | 210 | 30 | 45 | `[0.32, 0.45, 0.59]` | Desaturated brand — quiet, secondary, low-energy |
+| **Contact** | Convert / action | 15 | 90 | 60 | `[0.96, 0.42, 0.24]` | Warm coral — action, warmth, "click here" |
 
 ### Per-page rationale (longer form)
 
