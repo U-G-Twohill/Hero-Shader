@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Hero Shader Tuner</title>
+
+    <style>
+        :root {
+            --primary: #007AFF;
+            --bg-page: #0a0d12;
+            --bg-panel: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #e6e9ec;
+            --text-dim: rgba(255, 255, 255, 0.7);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg-page);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        code {
+            font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 0.1em 0.35em;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+
+        /* Top strip */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 13, 18, 0.95);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.6rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        .topbar h1 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .topbar nav a {
+            margin-left: 1rem;
+            color: var(--text-dim);
+        }
+        .topbar nav a:hover { color: var(--text); }
+
+        /* Sticky shader hero */
+        header.header {
+            position: sticky;
+            top: 50px; /* sits below topbar */
+            height: 36vh;
+            min-height: 240px;
+            z-index: 5;
+            background: var(--bg-page);
+            overflow: hidden;
+        }
+        header.header.shader-active .shader-canvas,
+        .shader-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        @media (max-width: 768px) {
+            header.header {
+                height: 30vh;
+                min-height: 200px;
+            }
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Tuner panels */
+        .tuner-intro {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text);
+            margin-bottom: 1.5rem;
+        }
+
+        .tuner-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tuner-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        @media (max-width: 900px) {
+            .tuner-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+        }
+
+        .tuner-group h3 {
+            color: var(--primary);
+            font-size: 0.95rem;
+            margin: 0 0 0.85rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .ctrl-row {
+            display: grid;
+            grid-template-columns: 170px 1fr 80px;
+            gap: 0.85rem;
+            align-items: center;
+            margin-bottom: 0.7rem;
+        }
+        .ctrl-color-row {
+            grid-template-columns: 170px 50px 1fr 80px;
+        }
+
+        .ctrl-row label {
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 500;
+        }
+
+        .ctrl-row input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+        .ctrl-row input[type="color"] {
+            width: 50px;
+            height: 34px;
+            padding: 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .ctrl-value {
+            font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--primary);
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .tuner-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .tuner-actions button {
+            padding: 0.45rem 0.9rem;
+            background: rgba(0, 122, 255, 0.15);
+            border: 1px solid rgba(0, 122, 255, 0.4);
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-family: inherit;
+            transition: background-color 0.15s ease;
+        }
+        .tuner-actions button:hover {
+            background: rgba(0, 122, 255, 0.3);
+        }
+        .tuner-actions button.tuner-reset {
+            background: rgba(255, 80, 80, 0.12);
+            border-color: rgba(255, 80, 80, 0.4);
+        }
+        .tuner-actions button.tuner-reset:hover {
+            background: rgba(255, 80, 80, 0.25);
+        }
+
+        .tuner-output-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 1rem 0 0.5rem;
+        }
+        .tuner-output-label h4 {
+            font-size: 0.9rem;
+            margin: 0;
+            color: var(--text-dim);
+        }
+
+        .tuner-output {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid var(--border);
+            color: #9ce29c;
+            font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            padding: 0.75rem;
+            border-radius: 4px;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .tuner-hint {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-top: 0.4rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="topbar">
+        <h1>Hero Shader Tuner</h1>
+        <nav>
+            <a href="docs/parameters.md">Parameters</a>
+            <a href="README.md">README</a>
+            <a href="examples/basic-integration.html">Example</a>
+        </nav>
+    </div>
+
+    <header class="header"></header>
+
+    <div class="container">
+
+        <p class="tuner-intro">Move sliders or pick colours — the hero above updates instantly. The JSON box at the bottom is what you'd paste into a page's <code>&lt;header data-shader='...'&gt;</code> attribute. Use the preset buttons to load each ICUMD page's current settings as a starting point.</p>
+
+        <div class="tuner-panel">
+            <div class="tuner-grid">
+
+                <!-- LEFT: Colours / Lines / Glow -->
+                <div class="tuner-group">
+                    <h3>Colours</h3>
+
+                    <div class="ctrl-row ctrl-color-row">
+                        <label>Background Left</label>
+                        <input type="color" id="ctrl-bg1Hex">
+                        <input type="range" id="ctrl-bg1Alpha" min="0" max="1" step="0.01">
+                        <span class="ctrl-value" id="val-bg1Alpha">1.00</span>
+                    </div>
+
+                    <div class="ctrl-row ctrl-color-row">
+                        <label>Background Right</label>
+                        <input type="color" id="ctrl-bg2Hex">
+                        <input type="range" id="ctrl-bg2Alpha" min="0" max="1" step="0.01">
+                        <span class="ctrl-value" id="val-bg2Alpha">1.00</span>
+                    </div>
+
+                    <div class="ctrl-row ctrl-color-row">
+                        <label>Line Colour</label>
+                        <input type="color" id="ctrl-lineHex">
+                        <input type="range" id="ctrl-lineAlpha" min="0" max="1" step="0.01">
+                        <span class="ctrl-value" id="val-lineAlpha">0.60</span>
+                    </div>
+
+                    <h3 style="margin-top: 1.5rem;">Lines</h3>
+
+                    <div class="ctrl-row">
+                        <label>Line Count</label>
+                        <input type="range" id="ctrl-lineCount" min="1" max="30" step="1">
+                        <span class="ctrl-value" id="val-lineCount">16</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Min Line Width</label>
+                        <input type="range" id="ctrl-minLineWidth" min="0" max="0.5" step="0.005">
+                        <span class="ctrl-value" id="val-minLineWidth">0.020</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Max Line Width</label>
+                        <input type="range" id="ctrl-maxLineWidth" min="0" max="1" step="0.01">
+                        <span class="ctrl-value" id="val-maxLineWidth">0.20</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Wave Frequency</label>
+                        <input type="range" id="ctrl-lineFrequency" min="0" max="2" step="0.01">
+                        <span class="ctrl-value" id="val-lineFrequency">0.20</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Wave Height</label>
+                        <input type="range" id="ctrl-lineAmplitude" min="0" max="3" step="0.05">
+                        <span class="ctrl-value" id="val-lineAmplitude">1.00</span>
+                    </div>
+
+                    <h3 style="margin-top: 1.5rem;">Glow &amp; Circles</h3>
+
+                    <div class="ctrl-row">
+                        <label>Line Glow</label>
+                        <input type="range" id="ctrl-glowSpread" min="0" max="2" step="0.05">
+                        <span class="ctrl-value" id="val-glowSpread">0.50</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Circle Size</label>
+                        <input type="range" id="ctrl-circleRadius" min="0" max="0.05" step="0.001">
+                        <span class="ctrl-value" id="val-circleRadius">0.010</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Circle Brightness</label>
+                        <input type="range" id="ctrl-circleBrightness" min="0" max="10" step="0.1">
+                        <span class="ctrl-value" id="val-circleBrightness">4.0</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Circle Spacing</label>
+                        <input type="range" id="ctrl-circleSpacing" min="5" max="50" step="0.5">
+                        <span class="ctrl-value" id="val-circleSpacing">25.0</span>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Motion / Warp / Spread / Zoom -->
+                <div class="tuner-group">
+                    <h3>Motion</h3>
+
+                    <div class="ctrl-row">
+                        <label>Animation Speed</label>
+                        <input type="range" id="ctrl-overallSpeed" min="0" max="1" step="0.01">
+                        <span class="ctrl-value" id="val-overallSpeed">0.20</span>
+                    </div>
+
+                    <h3 style="margin-top: 1.5rem;">Warp Distortion</h3>
+
+                    <div class="ctrl-row">
+                        <label>Warp Tightness</label>
+                        <input type="range" id="ctrl-warpFrequency" min="0" max="3" step="0.05">
+                        <span class="ctrl-value" id="val-warpFrequency">0.50</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Warp Strength</label>
+                        <input type="range" id="ctrl-warpAmplitude" min="0" max="3" step="0.05">
+                        <span class="ctrl-value" id="val-warpAmplitude">1.00</span>
+                    </div>
+
+                    <h3 style="margin-top: 1.5rem;">Spread</h3>
+
+                    <div class="ctrl-row">
+                        <label>Horizontal Variation</label>
+                        <input type="range" id="ctrl-offsetFrequency" min="0" max="2" step="0.05">
+                        <span class="ctrl-value" id="val-offsetFrequency">0.50</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Min Vertical Spread</label>
+                        <input type="range" id="ctrl-minOffsetSpread" min="0" max="2" step="0.05">
+                        <span class="ctrl-value" id="val-minOffsetSpread">0.60</span>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label>Max Vertical Spread</label>
+                        <input type="range" id="ctrl-maxOffsetSpread" min="0" max="5" step="0.1">
+                        <span class="ctrl-value" id="val-maxOffsetSpread">2.0</span>
+                    </div>
+
+                    <h3 style="margin-top: 1.5rem;">Zoom</h3>
+
+                    <div class="ctrl-row">
+                        <label>Zoom Level</label>
+                        <input type="range" id="ctrl-scale" min="1" max="15" step="0.1">
+                        <span class="ctrl-value" id="val-scale">5.0</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="tuner-panel">
+            <h3 style="color: var(--primary); font-size: 1rem; margin: 0 0 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 700;">Presets</h3>
+            <div class="tuner-actions">
+                <button data-preset="defaults">Defaults</button>
+                <button data-preset="home">Home</button>
+                <button data-preset="about">About</button>
+                <button data-preset="services">Services</button>
+                <button data-preset="design">Design</button>
+                <button data-preset="solutions">Solutions</button>
+                <button data-preset="portfolio">Portfolio</button>
+                <button data-preset="faq">FAQ</button>
+                <button data-preset="contact">Contact</button>
+            </div>
+
+            <div class="tuner-output-label">
+                <h4>Current config (paste into <code>data-shader='...'</code>)</h4>
+                <div class="tuner-actions" style="margin: 0;">
+                    <button id="btn-copy-min">Copy minimal JSON</button>
+                    <button id="btn-copy-full">Copy full JSON</button>
+                    <button id="btn-reset" class="tuner-reset">Reset to defaults</button>
+                </div>
+            </div>
+            <textarea class="tuner-output" id="json-output" readonly spellcheck="false"></textarea>
+            <p class="tuner-hint">Minimal JSON only includes values that differ from the shader defaults. Full JSON includes everything (more verbose but explicit).</p>
+        </div>
+
+    </div>
+
+    <script src="src/shader-bg-playground.js"></script>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ICUMD page presets (copies of each page's current data-shader)
+        var PRESETS = {
+            defaults:  {},
+            home:      { overallSpeed: 0.20, lineCount: 16, lineColor: [0.0,  0.48, 1.0, 0.6 ], scale: 5.0 },
+            about:     { overallSpeed: 0.15, lineCount: 12, lineColor: [0.0,  0.48, 1.0, 0.45], warpAmplitude: 1.2 },
+            services:  { overallSpeed: 0.18, lineCount: 14, lineColor: [0.0,  0.48, 1.0, 0.5 ], scale: 4.5 },
+            design:    { overallSpeed: 0.20, lineCount: 16, lineColor: [0.0,  0.48, 1.0, 0.55], warpAmplitude: 0.8, scale: 5.0 },
+            solutions: { overallSpeed: 0.25, lineCount: 18, lineColor: [0.05, 0.55, 1.0, 0.5 ], warpAmplitude: 1.3, lineFrequency: 0.25 },
+            portfolio: { overallSpeed: 0.22, lineCount: 14, lineColor: [0.0,  0.48, 1.0, 0.5 ], warpAmplitude: 1.0, lineFrequency: 0.18 },
+            faq:       { overallSpeed: 0.12, lineCount: 10, lineColor: [0.0,  0.48, 1.0, 0.35], warpAmplitude: 0.6, scale: 6.0 },
+            contact:   { overallSpeed: 0.15, lineCount: 12, lineColor: [0.0,  0.48, 1.0, 0.4 ], warpAmplitude: 0.9, maxOffsetSpread: 1.8 }
+        };
+
+        function hexToRgb(hex) {
+            var m = hex.replace('#', '').match(/.{2}/g);
+            return [parseInt(m[0], 16) / 255, parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255];
+        }
+        function rgbToHex(r, g, b) {
+            function c(x) { return Math.max(0, Math.min(255, Math.round(x * 255))).toString(16).padStart(2, '0'); }
+            return '#' + c(r) + c(g) + c(b);
+        }
+
+        var numericControls = [
+            'overallSpeed', 'lineCount', 'minLineWidth', 'maxLineWidth',
+            'lineFrequency', 'lineAmplitude', 'warpFrequency', 'warpAmplitude',
+            'offsetFrequency', 'minOffsetSpread', 'maxOffsetSpread', 'scale',
+            'glowSpread', 'circleRadius', 'circleBrightness', 'circleSpacing'
+        ];
+
+        var colourControls = [
+            { hexId: 'bg1Hex',  alphaId: 'bg1Alpha',  cfgKey: 'bgColor1' },
+            { hexId: 'bg2Hex',  alphaId: 'bg2Alpha',  cfgKey: 'bgColor2' },
+            { hexId: 'lineHex', alphaId: 'lineAlpha', cfgKey: 'lineColor' }
+        ];
+
+        function $(id) { return document.getElementById(id); }
+
+        function formatValue(key, val) {
+            if (key === 'lineCount') return String(Math.round(val));
+            if (Math.abs(val) < 1) return val.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0');
+            return val.toFixed(2);
+        }
+
+        function syncControlsFromConfig() {
+            var cfg = window.__shaderConfig;
+            numericControls.forEach(function(key) {
+                var input = $('ctrl-' + key);
+                var label = $('val-' + key);
+                if (!input || !label) return;
+                input.value = cfg[key];
+                label.textContent = formatValue(key, cfg[key]);
+            });
+            colourControls.forEach(function(cc) {
+                var rgba = cfg[cc.cfgKey];
+                $('ctrl-' + cc.hexId).value = rgbToHex(rgba[0], rgba[1], rgba[2]);
+                $('ctrl-' + cc.alphaId).value = rgba[3];
+                $('val-' + cc.alphaId).textContent = rgba[3].toFixed(2);
+            });
+            updateJsonOutput();
+        }
+
+        numericControls.forEach(function(key) {
+            var input = $('ctrl-' + key);
+            var label = $('val-' + key);
+            if (!input || !label) return;
+            input.addEventListener('input', function() {
+                var v = key === 'lineCount' ? Math.round(parseFloat(input.value)) : parseFloat(input.value);
+                window.__shaderConfig[key] = v;
+                label.textContent = formatValue(key, v);
+                updateJsonOutput();
+            });
+        });
+
+        colourControls.forEach(function(cc) {
+            var hexInput = $('ctrl-' + cc.hexId);
+            var alphaInput = $('ctrl-' + cc.alphaId);
+            var alphaLabel = $('val-' + cc.alphaId);
+            function update() {
+                var rgb = hexToRgb(hexInput.value);
+                var a = parseFloat(alphaInput.value);
+                window.__shaderConfig[cc.cfgKey] = [rgb[0], rgb[1], rgb[2], a];
+                alphaLabel.textContent = a.toFixed(2);
+                updateJsonOutput();
+            }
+            hexInput.addEventListener('input', update);
+            alphaInput.addEventListener('input', update);
+        });
+
+        document.querySelectorAll('[data-preset]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var name = btn.getAttribute('data-preset');
+                var preset = PRESETS[name] || {};
+                var defaults = window.__shaderDefaults;
+                for (var k in defaults) {
+                    window.__shaderConfig[k] = Array.isArray(defaults[k]) ? defaults[k].slice() : defaults[k];
+                }
+                for (var k2 in preset) {
+                    window.__shaderConfig[k2] = Array.isArray(preset[k2]) ? preset[k2].slice() : preset[k2];
+                }
+                syncControlsFromConfig();
+            });
+        });
+
+        $('btn-reset').addEventListener('click', function() {
+            var defaults = window.__shaderDefaults;
+            for (var k in defaults) {
+                window.__shaderConfig[k] = Array.isArray(defaults[k]) ? defaults[k].slice() : defaults[k];
+            }
+            syncControlsFromConfig();
+        });
+
+        function isEqualish(a, b) {
+            if (Array.isArray(a) && Array.isArray(b)) {
+                if (a.length !== b.length) return false;
+                for (var i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 0.0001) return false;
+                return true;
+            }
+            return Math.abs(a - b) < 0.0001;
+        }
+
+        function buildMinimalConfig() {
+            var min = {};
+            var defaults = window.__shaderDefaults;
+            var cfg = window.__shaderConfig;
+            for (var k in cfg) {
+                if (!isEqualish(cfg[k], defaults[k])) {
+                    min[k] = Array.isArray(cfg[k]) ? cfg[k].map(function(n) { return Math.round(n * 10000) / 10000; }) : Math.round(cfg[k] * 10000) / 10000;
+                }
+            }
+            return min;
+        }
+        function buildFullConfig() {
+            var full = {};
+            var cfg = window.__shaderConfig;
+            for (var k in cfg) {
+                full[k] = Array.isArray(cfg[k]) ? cfg[k].map(function(n) { return Math.round(n * 10000) / 10000; }) : Math.round(cfg[k] * 10000) / 10000;
+            }
+            return full;
+        }
+
+        function updateJsonOutput() {
+            $('json-output').value = JSON.stringify(buildMinimalConfig(), null, 2);
+        }
+
+        function copyToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text);
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+        }
+        $('btn-copy-min').addEventListener('click', function() {
+            copyToClipboard(JSON.stringify(buildMinimalConfig()));
+            this.textContent = 'Copied!';
+            var self = this;
+            setTimeout(function() { self.textContent = 'Copy minimal JSON'; }, 1500);
+        });
+        $('btn-copy-full').addEventListener('click', function() {
+            copyToClipboard(JSON.stringify(buildFullConfig()));
+            this.textContent = 'Copied!';
+            var self = this;
+            setTimeout(function() { self.textContent = 'Copy full JSON'; }, 1500);
+        });
+
+        syncControlsFromConfig();
+    })();
+    </script>
+
+</body>
+</html>

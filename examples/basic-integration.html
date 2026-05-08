@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hero Shader — basic integration example</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; font-family: system-ui, sans-serif; color: #e6e9ec; background: #0a0d12; }
+
+        /* The host element must be position:relative + overflow:hidden so the canvas absolutely-positions inside it */
+        .header {
+            position: relative;
+            overflow: hidden;
+            min-height: 60vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* Canvas fills the header */
+        .shader-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Content sits on top of the canvas */
+        .header > *:not(.shader-canvas) {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 { font-size: 3rem; margin: 0 0 0.5rem; }
+        p.subtitle { font-size: 1.1rem; opacity: 0.8; margin: 0; }
+
+        main {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+            line-height: 1.7;
+        }
+        code {
+            font-family: ui-monospace, Menlo, monospace;
+            background: rgba(255,255,255,0.06);
+            padding: 0.1em 0.35em;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- The shader picks up this element via [data-shader] or fallback `.header`.
+         The JSON sets per-page values; everything else uses sensible defaults. -->
+    <header class="header" data-shader='{"lineCount":12,"overallSpeed":0.15,"lineColor":[0.0,0.5,1.0,0.5]}'>
+        <div>
+            <h1>Hello, hero shader.</h1>
+            <p class="subtitle">This is the smallest possible integration.</p>
+        </div>
+    </header>
+
+    <main>
+        <p>The flowing lines behind the title are rendered by <code>../src/shader-bg.js</code>. The configuration is set entirely on the <code>&lt;header data-shader='…'&gt;</code> attribute above — no JS code in this page needs to know anything about the shader's internals.</p>
+        <p>Open the tuner at <code>../playground.html</code> to experiment with parameters and copy a configuration to paste here.</p>
+        <p>Three CSS rules make this work:</p>
+        <ul>
+            <li><code>.header</code> needs <code>position: relative; overflow: hidden</code>.</li>
+            <li><code>.shader-canvas</code> (created by the script) needs <code>position: absolute; inset: 0</code>.</li>
+            <li>Anything else inside the header needs <code>position: relative; z-index: 1</code> so it sits on top of the canvas.</li>
+        </ul>
+    </main>
+
+    <script src="../src/shader-bg.js"></script>
+</body>
+</html>
